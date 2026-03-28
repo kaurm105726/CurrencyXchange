@@ -1,0 +1,15 @@
+{
+  "name": "currencyxchange",
+  "version": "1.0.0",
+  "author": "Manraj Preet Kaur",
+  "license": "MIT",
+  "scripts": {
+    "build": "pnpm -r --if-present run build"
+  },
+  "private": true,
+  "devDependencies": {
+    "prettier": "^3.8.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.2"
+  }
+}

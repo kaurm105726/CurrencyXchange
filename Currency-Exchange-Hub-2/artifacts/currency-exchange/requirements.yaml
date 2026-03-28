@@ -1,0 +1,15 @@
+packages:
+  "zustand": "State management for auth and user session"
+  "date-fns": "Date formatting for history and rates"
+  "framer-motion": "Smooth page transitions and micro-interactions"
+  "clsx": "Utility for constructing className strings"
+  "tailwind-merge": "Utility for merging tailwind classes"
+
+images:
+  - path: "artifacts/currency-exchange/public/images/hero-bg.png"
+    description: "Abstract soft gradient mesh background in professional dark blue and teal colors, representing finance and flow, subtle and clean"
+    aspect_ratio: "16:9"
+
+notes:
+  - "The app uses @workspace/api-client-react for all API calls."
+  - "Auth token is passed via the request headers option in the generated hooks."

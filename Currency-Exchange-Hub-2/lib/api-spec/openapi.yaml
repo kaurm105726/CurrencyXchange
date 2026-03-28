@@ -1,0 +1,597 @@
+openapi: 3.0.3
+info:
+  title: CurrencyXchange API
+  description: RESTful API for the CurrencyXchange currency conversion platform. Built with Koa.js and MySQL as part of a university web API development module.
+  version: 1.0.0
+  contact:
+    name: Manraj Preet Kaur
+
+servers:
+  - url: /api
+    description: Application server
+
+tags:
+  - name: Authentication
+    description: User registration, login, and profile
+  - name: Currencies
+    description: Currency CRUD operations (admin-only for write)
+  - name: Exchange Rates
+    description: Exchange rate management
+  - name: Conversions
+    description: Currency conversion and history
+  - name: Security
+    description: Security event logs (admin only)
+
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  minLength: 3
+                password:
+                  type: string
+                  minLength: 6
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation error
+        '409':
+          description: Username already exists
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Authenticate and receive a JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get current authenticated user profile
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          description: Not authenticated
+
+  /currencies:
+    get:
+      tags: [Currencies]
+      summary: List all currencies with pagination
+      security:
+        - BearerAuth: [read:currencies]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated list of currencies
+          headers:
+            X-Total-Count:
+              schema: { type: integer }
+            X-Page:
+              schema: { type: integer }
+            X-Per-Page:
+              schema: { type: integer }
+            X-Total-Pages:
+              schema: { type: integer }
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Currency'
+        '401':
+          description: Authentication required
+    post:
+      tags: [Currencies]
+      summary: Create a new currency (admin only)
+      security:
+        - BearerAuth: [write:currencies]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CurrencyInput'
+      responses:
+        '201':
+          description: Currency created
+        '400':
+          description: Missing required fields
+        '403':
+          description: Admin access required
+        '409':
+          description: Currency code already exists
+
+  /currencies/{id}:
+    get:
+      tags: [Currencies]
+      summary: Get a single currency by ID
+      security:
+        - BearerAuth: [read:currencies]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Currency found
+        '404':
+          description: Currency not found
+    put:
+      tags: [Currencies]
+      summary: Update a currency (admin only)
+      security:
+        - BearerAuth: [write:currencies]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CurrencyInput'
+      responses:
+        '200':
+          description: Currency updated
+        '404':
+          description: Currency not found
+    delete:
+      tags: [Currencies]
+      summary: Delete a currency (admin only, requires X-Confirm-Delete)
+      security:
+        - BearerAuth: [write:currencies]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: X-Confirm-Delete
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: ['true']
+          description: Must be set to 'true' to confirm deletion
+      responses:
+        '200':
+          description: Currency deleted
+        '400':
+          description: Missing X-Confirm-Delete header
+        '404':
+          description: Currency not found
+
+  /rates:
+    get:
+      tags: [Exchange Rates]
+      summary: List all exchange rates with pagination
+      security:
+        - BearerAuth: [read:rates]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated list of exchange rates
+          headers:
+            X-Total-Count:
+              schema: { type: integer }
+            X-Page:
+              schema: { type: integer }
+            X-Per-Page:
+              schema: { type: integer }
+            X-Total-Pages:
+              schema: { type: integer }
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExchangeRate'
+    post:
+      tags: [Exchange Rates]
+      summary: Create or update an exchange rate (admin only)
+      security:
+        - BearerAuth: [write:rates]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RateInput'
+      responses:
+        '201':
+          description: Rate created or updated
+        '400':
+          description: Validation error
+        '403':
+          description: Admin access required
+
+  /rates/{base}/{target}:
+    get:
+      tags: [Exchange Rates]
+      summary: Get exchange rate for a specific currency pair
+      security:
+        - BearerAuth: [read:rates]
+      parameters:
+        - name: base
+          in: path
+          required: true
+          schema: { type: string }
+          example: USD
+        - name: target
+          in: path
+          required: true
+          schema: { type: string }
+          example: EUR
+      responses:
+        '200':
+          description: Exchange rate found
+        '404':
+          description: Rate not found
+
+  /rates/{id}:
+    put:
+      tags: [Exchange Rates]
+      summary: Update exchange rate by ID (admin only)
+      security:
+        - BearerAuth: [write:rates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rate]
+              properties:
+                rate:
+                  type: number
+                  minimum: 0
+      responses:
+        '200':
+          description: Rate updated
+        '404':
+          description: Rate not found
+    delete:
+      tags: [Exchange Rates]
+      summary: Delete exchange rate (admin only, requires X-Confirm-Delete)
+      security:
+        - BearerAuth: [write:rates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: X-Confirm-Delete
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: ['true']
+      responses:
+        '200':
+          description: Rate deleted
+        '400':
+          description: Missing X-Confirm-Delete header
+        '404':
+          description: Rate not found
+
+  /convert:
+    post:
+      tags: [Conversions]
+      summary: Convert an amount between two currencies
+      security:
+        - BearerAuth: [write:conversions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConvertInput'
+      responses:
+        '200':
+          description: Conversion result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    $ref: '#/components/schemas/ConvertResult'
+        '400':
+          description: Validation error
+        '404':
+          description: Exchange rate not available
+
+  /conversions:
+    get:
+      tags: [Conversions]
+      summary: List authenticated user's conversion history
+      security:
+        - BearerAuth: [read:conversions]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Conversion history
+          headers:
+            X-Total-Count:
+              schema: { type: integer }
+            X-Page:
+              schema: { type: integer }
+            X-Per-Page:
+              schema: { type: integer }
+            X-Total-Pages:
+              schema: { type: integer }
+
+  /security-logs:
+    get:
+      tags: [Security]
+      summary: List security log events (admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated list of security log events
+          headers:
+            X-Total-Count:
+              schema: { type: integer }
+            X-Page:
+              schema: { type: integer }
+            X-Per-Page:
+              schema: { type: integer }
+            X-Total-Pages:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SecurityLog'
+                  _links:
+                    $ref: '#/components/schemas/PaginationLinks'
+        '401':
+          description: Authentication required
+        '403':
+          description: Admin access required
+
+  /security-logs/{id}:
+    get:
+      tags: [Security]
+      summary: Get a single security log entry (admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Security log entry
+        '403':
+          description: Admin access required
+        '404':
+          description: Log entry not found
+
+  /healthz:
+    get:
+      summary: Health check endpoint
+      responses:
+        '200':
+          description: Server is healthy with HATEOAS links
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, default: 25, maximum: 100 }
+
+  schemas:
+    AuthResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: object
+          properties:
+            token: { type: string }
+            user:
+              type: object
+              properties:
+                id: { type: integer }
+                username: { type: string }
+                role: { type: string, enum: [admin, user] }
+                scopes:
+                  type: array
+                  items: { type: string }
+
+    UserProfile:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: object
+          properties:
+            id: { type: integer }
+            username: { type: string }
+            role: { type: string }
+            scopes:
+              type: array
+              items: { type: string }
+            created_at: { type: string, format: date-time }
+
+    Currency:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        symbol: { type: string }
+        created_at: { type: string, format: date-time }
+
+    CurrencyInput:
+      type: object
+      required: [code, name, symbol]
+      properties:
+        code: { type: string, maxLength: 10 }
+        name: { type: string, maxLength: 100 }
+        symbol: { type: string, maxLength: 10 }
+
+    ExchangeRate:
+      type: object
+      properties:
+        id: { type: integer }
+        base_currency_code: { type: string }
+        target_currency_code: { type: string }
+        rate: { type: number }
+        updated_at: { type: string, format: date-time }
+
+    RateInput:
+      type: object
+      required: [base_currency_code, target_currency_code, rate]
+      properties:
+        base_currency_code: { type: string }
+        target_currency_code: { type: string }
+        rate: { type: number, minimum: 0 }
+
+    ConvertInput:
+      type: object
+      required: [from, to, amount]
+      properties:
+        from: { type: string }
+        to: { type: string }
+        amount: { type: number, minimum: 0 }
+
+    ConvertResult:
+      type: object
+      properties:
+        from: { type: string }
+        to: { type: string }
+        amount: { type: number }
+        result: { type: number }
+        rate: { type: number }
+
+    SecurityLog:
+      type: object
+      properties:
+        id: { type: integer }
+        event_type: { type: string }
+        ip_address: { type: string }
+        method: { type: string }
+        path: { type: string }
+        status_code: { type: integer }
+        user_id: { type: integer, nullable: true }
+        username: { type: string, nullable: true }
+        detail: { type: string }
+        created_at: { type: string, format: date-time }
+        _links:
+          $ref: '#/components/schemas/HATEOASLinks'
+
+    HATEOASLinks:
+      type: object
+      description: Hypermedia links for resource discovery (Richardson Maturity Model Level 3)
+      additionalProperties:
+        type: object
+        properties:
+          href: { type: string }
+          method: { type: string }
+
+    PaginationLinks:
+      type: object
+      properties:
+        self:
+          type: object
+          properties:
+            href: { type: string }
+        prev:
+          type: object
+          properties:
+            href: { type: string }
+        next:
+          type: object
+          properties:
+            href: { type: string }
