@@ -1,0 +1,241 @@
+openapi: 3.0.0
+info:
+  title: CurrencyXchange API
+  description: >
+    Complete API collection for the CurrencyXchange application. 
+    Supports user authentication, currency CRUD, exchange rate management, 
+    and secure transaction auditing.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api
+    description: Local Development Server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        username: { type: string, example: "admin" }
+        password: { type: string, example: "admin123" }
+    Currency:
+      type: object
+      properties:
+        code: { type: string, example: "TST" }
+        name: { type: string, example: "Test Currency" }
+        symbol: { type: string, example: "T" }
+    ExchangeRate:
+      type: object
+      properties:
+        base_currency_code: { type: string, example: "EUR" }
+        target_currency_code: { type: string, example: "GBP" }
+        rate: { type: number, example: 0.86 }
+    Conversion:
+      type: object
+      properties:
+        from: { type: string, example: "USD" }
+        to: { type: string, example: "EUR" }
+        amount: { type: number, example: 100 }
+
+security:
+  - bearerAuth: []
+
+paths:
+  # --- AUTHENTICATION ---
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a new user
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      responses:
+        '201': { description: "User created, returns token" }
+        '409': { description: "Conflict - Username already exists" }
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: User Login
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      responses:
+        '200': { description: "Login successful, returns token" }
+        '401': { description: "Invalid credentials" }
+        '415': { description: "Unsupported Media Type - Expected JSON" }
+
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get Current User profile
+      responses:
+        '200': { description: "Returns profile of authenticated user" }
+        '401': { description: "Unauthorized - No token provided" }
+
+  # --- CURRENCIES ---
+  /currencies:
+    get:
+      tags: [Currencies]
+      summary: Get all supported currencies
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+      responses:
+        '200': { description: "List of currencies retrieved" }
+        '401': { description: "Unauthorized" }
+    post:
+      tags: [Currencies]
+      summary: Add a new currency (Admin only)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Currency'
+      responses:
+        '201': { description: "Currency added" }
+        '403': { description: "Forbidden - Admin role required" }
+        '400': { description: "Bad Request - Missing fields" }
+
+  /currencies/{id}:
+    get:
+      tags: [Currencies]
+      summary: Get currency by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: "Currency details" }
+        '404': { description: "Currency not found" }
+    put:
+      tags: [Currencies]
+      summary: Update a currency record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Currency'
+      responses:
+        '200': { description: "Update successful" }
+    delete:
+      tags: [Currencies]
+      summary: Delete a currency (Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: "Currency deleted" }
+        '400': { description: "Bad Request - Missing Header" }
+
+  # --- EXCHANGE RATES ---
+  /rates:
+    get:
+      tags: [Exchange Rates]
+      summary: Get all rates
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        '200': { description: "List of rates" }
+    post:
+      tags: [Exchange Rates]
+      summary: Add exchange rate (Admin only)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExchangeRate'
+      responses:
+        '201': { description: "Rate added" }
+        '403': { description: "Forbidden - Admin required" }
+
+  /rates/{base}/{target}:
+    get:
+      tags: [Exchange Rates]
+      summary: Get rate by currency pair
+      parameters:
+        - name: base
+          in: path
+          required: true
+          schema: { type: string }
+        - name: target
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: "Rate details" }
+        '404': { description: "Pair not found" }
+
+  # --- CONVERSION ---
+  /convert:
+    post:
+      tags: [Conversion]
+      summary: Perform currency conversion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Conversion'
+      responses:
+        '201': { description: "Conversion successful" }
+        '400': { description: "Bad Request - Missing fields" }
+        '404': { description: "Unknown currency pair" }
+
+  /conversions:
+    get:
+      tags: [Conversion History]
+      summary: Get user conversion history
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        '200': { description: "List of past conversions" }
+
+  # --- SECURITY LOGS ---
+  /security-logs:
+    get:
+      tags: [Security Logs]
+      summary: Get security/audit logs (Admin only)
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        '200': { description: "Audit trail data" }
+        '403': { description: "Forbidden - Admin role required" }
+
+  # --- HEALTH ---
+  /healthz:
+    get:
+      tags: [Health Check]
+      summary: Check if API is reachable
+      security: []
+      responses:
+        '200': { description: "Server is healthy" }
