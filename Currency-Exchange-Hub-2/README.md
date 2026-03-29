@@ -1,4 +1,4 @@
-# CurrencyXchange — Setup from Scratch (No Docker)
+# CurrencyXchange — Setup from Scratch 
 
 Complete step-by-step guide to set up and run CurrencyXchange on a fresh Windows PC with nothing installed.
 
