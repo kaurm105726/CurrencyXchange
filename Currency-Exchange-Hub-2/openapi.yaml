@@ -1,968 +1,241 @@
-{
-  "info": {
-    "name": "CurrencyXchange API",
-    "description": "Complete API collection with tests for CurrencyXchange application.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080/api" },
-    { "key": "token", "value": "" },
-    { "key": "adminToken", "value": "" },
-    { "key": "userToken", "value": "" },
-    { "key": "currencyId", "value": "" },
-    { "key": "rateId", "value": "" }
-  ],
-  "item": [
-    {
-      "name": "Authentication",
-      "item": [
-        {
-          "name": "Register",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201 Created', function () {",
-                  "  pm.response.to.have.status(201);",
-                  "});",
-                  "pm.test('Response success is true', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.success).to.be.true;",
-                  "});",
-                  "pm.test('Token is returned', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.token).to.be.a('string');",
-                  "});",
-                  "pm.test('User role is user', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.user.role).to.eql('user');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"username\": \"testuser_{{$randomInt}}\",\n  \"password\": \"password123\"\n}"
-            },
-            "description": "Register a new user. Returns 201 with token. Returns 409 if username already exists."
-          }
-        },
-        {
-          "name": "Login (Admin)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Response success is true', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.success).to.be.true;",
-                  "});",
-                  "pm.test('Token is returned', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.token).to.be.a('string');",
-                  "  pm.collectionVariables.set('adminToken', json.data.token);",
-                  "  pm.collectionVariables.set('token', json.data.token);",
-                  "});",
-                  "pm.test('User role is admin', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.user.role).to.eql('admin');",
-                  "});",
-                  "pm.test('Admin has write:currencies scope', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.user.scopes).to.include('write:currencies');",
-                  "});",
-                  "pm.test('Response includes _links', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data._links).to.be.an('object');",
-                  "  pm.expect(json.data._links.currencies).to.exist;",
-                  "  pm.expect(json.data._links.rates).to.exist;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
-            },
-            "description": "Login as admin. Saves token to adminToken and token variables automatically."
-          }
-        },
-        {
-          "name": "Login (User)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Token is returned', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.token).to.be.a('string');",
-                  "  pm.collectionVariables.set('userToken', json.data.token);",
-                  "});",
-                  "pm.test('User role is user', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.user.role).to.eql('user');",
-                  "});",
-                  "pm.test('User does not have write:currencies scope', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.user.scopes).to.not.include('write:currencies');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"username\": \"demo\",\n  \"password\": \"user123\"\n}"
-            },
-            "description": "Login as regular user. Saves token to userToken variable."
-          }
-        },
-        {
-          "name": "Login (Invalid Credentials)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 Unauthorized', function () {",
-                  "  pm.response.to.have.status(401);",
-                  "});",
-                  "pm.test('Response success is false', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.success).to.be.false;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrongpassword\"\n}"
-            },
-            "description": "Should return 401 for wrong credentials."
-          }
-        },
-        {
-          "name": "Login (Non-JSON - expect 415)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 415 Unsupported Media Type', function () {",
-                  "  pm.response.to.have.status(415);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "text/plain" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
-            "body": { "mode": "raw", "raw": "username=admin&password=admin123" },
-            "description": "Sending non-JSON content type should return 415."
-          }
-        },
-        {
-          "name": "Get Current User (me)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Returns username', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.username).to.be.a('string');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] },
-            "description": "Returns current user profile. Returns 401 without token."
-          }
-        },
-        {
-          "name": "Get Current User (no token - expect 401)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 Unauthorized', function () {",
-                  "  pm.response.to.have.status(401);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] },
-            "description": "Should return 401 when no token is provided."
-          }
-        }
-      ]
-    },
-    {
-      "name": "Currencies",
-      "item": [
-        {
-          "name": "Get All Currencies",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Returns array of currencies', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data).to.be.an('array');",
-                  "});",
-                  "pm.test('Pagination headers present', function () {",
-                  "  pm.expect(pm.response.headers.get('x-total-count')).to.exist;",
-                  "  pm.expect(pm.response.headers.get('x-page')).to.eql('1');",
-                  "  pm.expect(pm.response.headers.get('x-per-page')).to.exist;",
-                  "  pm.expect(pm.response.headers.get('x-total-pages')).to.exist;",
-                  "});",
-                  "pm.test('ETag header present', function () {",
-                  "  pm.expect(pm.response.headers.get('etag')).to.exist;",
-                  "  pm.collectionVariables.set('currenciesEtag', pm.response.headers.get('etag'));",
-                  "});",
-                  "pm.test('Response includes _links (HATEOAS)', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json._links).to.be.an('object');",
-                  "  pm.expect(json._links.self).to.exist;",
-                  "});",
-                  "pm.test('Each item includes _links.self', function () {",
-                  "  var json = pm.response.json();",
-                  "  if (json.data.length > 0) {",
-                  "    pm.expect(json.data[0]._links.self.href).to.include('/api/currencies/');",
-                  "    pm.collectionVariables.set('currencyId', json.data[0].id);",
-                  "  }",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": {
-              "raw": "{{baseUrl}}/currencies?limit=100&page=1",
-              "host": ["{{baseUrl}}"],
-              "path": ["currencies"],
-              "query": [{ "key": "limit", "value": "100" }, { "key": "page", "value": "1" }]
-            }
-          }
-        },
-        {
-          "name": "Get All Currencies (No Token - expect 401)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 Unauthorized', function () {",
-                  "  pm.response.to.have.status(401);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/currencies", "host": ["{{baseUrl}}"], "path": ["currencies"] }
-          }
-        },
-        {
-          "name": "Get Currency by ID",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Returns currency with code', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.code).to.be.a('string');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": { "raw": "{{baseUrl}}/currencies/{{currencyId}}", "host": ["{{baseUrl}}"], "path": ["currencies", "{{currencyId}}"] },
-            "description": "Run Get All Currencies first to populate currencyId variable."
-          }
-        },
-        {
-          "name": "Get Currency by ID (Not Found - expect 404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 404 Not Found', function () {",
-                  "  pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": { "raw": "{{baseUrl}}/currencies/999999", "host": ["{{baseUrl}}"], "path": ["currencies", "999999"] }
-          }
-        },
-        {
-          "name": "Add Currency (Admin)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201 Created', function () {",
-                  "  pm.response.to.have.status(201);",
-                  "});",
-                  "pm.test('Returns created currency', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.code).to.eql('TST');",
-                  "  pm.collectionVariables.set('newCurrencyId', json.data.id);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/currencies", "host": ["{{baseUrl}}"], "path": ["currencies"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"code\": \"TST\",\n  \"name\": \"Test Currency\",\n  \"symbol\": \"T\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Add Currency (User - expect 403)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 403 Forbidden', function () {",
-                  "  pm.response.to.have.status(403);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{userToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/currencies", "host": ["{{baseUrl}}"], "path": ["currencies"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"code\": \"CHF\",\n  \"name\": \"Swiss Franc\",\n  \"symbol\": \"CHF\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Add Currency (Missing Fields - expect 400)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 400 Bad Request', function () {",
-                  "  pm.response.to.have.status(400);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/currencies", "host": ["{{baseUrl}}"], "path": ["currencies"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"code\": \"AUD\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Update Currency",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Name is updated', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.name).to.eql('Updated Currency Name');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/currencies/{{currencyId}}", "host": ["{{baseUrl}}"], "path": ["currencies", "{{currencyId}}"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"code\": \"USD\",\n  \"name\": \"Updated Currency Name\",\n  \"symbol\": \"$\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Delete Currency (No Header - expect 400)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 400 - missing X-Confirm-Delete', function () {",
-                  "  pm.response.to.have.status(400);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": { "raw": "{{baseUrl}}/currencies/{{newCurrencyId}}", "host": ["{{baseUrl}}"], "path": ["currencies", "{{newCurrencyId}}"] }
-          }
-        },
-        {
-          "name": "Delete Currency (Admin)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
-              { "key": "X-Confirm-Delete", "value": "true" }
-            ],
-            "url": { "raw": "{{baseUrl}}/currencies/{{newCurrencyId}}", "host": ["{{baseUrl}}"], "path": ["currencies", "{{newCurrencyId}}"] }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Exchange Rates",
-      "item": [
-        {
-          "name": "Get All Rates",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Returns array of rates', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data).to.be.an('array');",
-                  "});",
-                  "pm.test('Pagination headers present', function () {",
-                  "  pm.expect(pm.response.headers.get('x-total-count')).to.exist;",
-                  "});",
-                  "pm.test('Each rate includes _links.convert (HATEOAS)', function () {",
-                  "  var json = pm.response.json();",
-                  "  if (json.data.length > 0) {",
-                  "    pm.expect(json.data[0]._links.convert).to.exist;",
-                  "    pm.collectionVariables.set('rateId', json.data[0].id);",
-                  "  }",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": {
-              "raw": "{{baseUrl}}/rates?limit=100",
-              "host": ["{{baseUrl}}"],
-              "path": ["rates"],
-              "query": [{ "key": "limit", "value": "100" }]
-            }
-          }
-        },
-        {
-          "name": "Get Rate by Currency Pair",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Rate is a valid number', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(Number(json.data.rate)).to.be.above(0);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": { "raw": "{{baseUrl}}/rates/USD/EUR", "host": ["{{baseUrl}}"], "path": ["rates", "USD", "EUR"] }
-          }
-        },
-        {
-          "name": "Get Rate by Pair (Not Found - expect 404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 404 Not Found', function () {",
-                  "  pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": { "raw": "{{baseUrl}}/rates/XYZ/ABC", "host": ["{{baseUrl}}"], "path": ["rates", "XYZ", "ABC"] }
-          }
-        },
-        {
-          "name": "Add Exchange Rate (Admin)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201 Created', function () {",
-                  "  pm.response.to.have.status(201);",
-                  "});",
-                  "pm.test('Response success is true', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.success).to.be.true;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/rates", "host": ["{{baseUrl}}"], "path": ["rates"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"base_currency_code\": \"EUR\",\n  \"target_currency_code\": \"GBP\",\n  \"rate\": 0.86\n}"
-            }
-          }
-        },
-        {
-          "name": "Add Exchange Rate (User - expect 403)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 403 Forbidden', function () {",
-                  "  pm.response.to.have.status(403);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{userToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/rates", "host": ["{{baseUrl}}"], "path": ["rates"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"base_currency_code\": \"GBP\",\n  \"target_currency_code\": \"EUR\",\n  \"rate\": 1.16\n}"
-            }
-          }
-        },
-        {
-          "name": "Delete Exchange Rate",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
-              { "key": "X-Confirm-Delete", "value": "true" }
-            ],
-            "url": { "raw": "{{baseUrl}}/rates/{{rateId}}", "host": ["{{baseUrl}}"], "path": ["rates", "{{rateId}}"] }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Conversion",
-      "item": [
-        {
-          "name": "Convert Currency",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Result and rate are returned', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.result).to.exist;",
-                  "  pm.expect(json.data.rate).to.exist;",
-                  "  pm.expect(json.data.from).to.eql('USD');",
-                  "  pm.expect(json.data.to).to.eql('EUR');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{userToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/convert", "host": ["{{baseUrl}}"], "path": ["convert"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"from\": \"USD\",\n  \"to\": \"EUR\",\n  \"amount\": 100\n}"
-            }
-          }
-        },
-        {
-          "name": "Convert Same Currency (rate = 1)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Result equals amount and rate is 1', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data.result).to.eql(50);",
-                  "  pm.expect(json.data.rate).to.eql(1);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{userToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/convert", "host": ["{{baseUrl}}"], "path": ["convert"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"from\": \"USD\",\n  \"to\": \"USD\",\n  \"amount\": 50\n}"
-            }
-          }
-        },
-        {
-          "name": "Convert (Missing Fields - expect 400)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 400 Bad Request', function () {",
-                  "  pm.response.to.have.status(400);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{userToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/convert", "host": ["{{baseUrl}}"], "path": ["convert"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"from\": \"USD\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Convert (Unknown Pair - expect 404)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 404 Not Found', function () {",
-                  "  pm.response.to.have.status(404);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{userToken}}" }
-            ],
-            "url": { "raw": "{{baseUrl}}/convert", "host": ["{{baseUrl}}"], "path": ["convert"] },
-            "body": {
-              "mode": "raw",
-              "options": { "raw": { "language": "json" } },
-              "raw": "{\n  \"from\": \"JPY\",\n  \"to\": \"GBP\",\n  \"amount\": 1000\n}"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Conversion History",
-      "item": [
-        {
-          "name": "Get Conversion History",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Returns array of conversions', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data).to.be.an('array');",
-                  "});",
-                  "pm.test('x-total-count header present', function () {",
-                  "  pm.expect(pm.response.headers.get('x-total-count')).to.exist;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
-            "url": {
-              "raw": "{{baseUrl}}/conversions?limit=100",
-              "host": ["{{baseUrl}}"],
-              "path": ["conversions"],
-              "query": [{ "key": "limit", "value": "100" }]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Security Logs",
-      "item": [
-        {
-          "name": "Get Security Logs (Admin)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Returns array of logs', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.data).to.be.an('array');",
-                  "});",
-                  "pm.test('x-total-count header present', function () {",
-                  "  pm.expect(pm.response.headers.get('x-total-count')).to.exist;",
-                  "});",
-                  "pm.test('Response includes _links', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json._links).to.be.an('object');",
-                  "  pm.expect(json._links.self).to.exist;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": {
-              "raw": "{{baseUrl}}/security-logs?limit=100",
-              "host": ["{{baseUrl}}"],
-              "path": ["security-logs"],
-              "query": [{ "key": "limit", "value": "100" }]
-            }
-          }
-        },
-        {
-          "name": "Get Security Logs (User - expect 403)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 403 Forbidden', function () {",
-                  "  pm.response.to.have.status(403);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
-            "url": { "raw": "{{baseUrl}}/security-logs", "host": ["{{baseUrl}}"], "path": ["security-logs"] }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Health Check",
-      "item": [
-        {
-          "name": "Health Check",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 OK', function () {",
-                  "  pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Status is ok', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json.status).to.eql('ok');",
-                  "});",
-                  "pm.test('Response includes _links', function () {",
-                  "  var json = pm.response.json();",
-                  "  pm.expect(json._links).to.be.an('object');",
-                  "  pm.expect(json._links.currencies).to.exist;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": { "raw": "{{baseUrl}}/healthz", "host": ["{{baseUrl}}"], "path": ["healthz"] },
-            "description": "Public endpoint. No token required."
-          }
-        }
-      ]
-    }
-  ]
-}
+openapi: 3.0.0
+info:
+  title: CurrencyXchange API
+  description: >
+    Complete API collection for the CurrencyXchange application. 
+    Supports user authentication, currency CRUD, exchange rate management, 
+    and secure transaction auditing.
+  version: 1.0.0
 
+servers:
+  - url: http://localhost:8080/api
+    description: Local Development Server
 
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        username: { type: string, example: "admin" }
+        password: { type: string, example: "admin123" }
+    Currency:
+      type: object
+      properties:
+        code: { type: string, example: "TST" }
+        name: { type: string, example: "Test Currency" }
+        symbol: { type: string, example: "T" }
+    ExchangeRate:
+      type: object
+      properties:
+        base_currency_code: { type: string, example: "EUR" }
+        target_currency_code: { type: string, example: "GBP" }
+        rate: { type: number, example: 0.86 }
+    Conversion:
+      type: object
+      properties:
+        from: { type: string, example: "USD" }
+        to: { type: string, example: "EUR" }
+        amount: { type: number, example: 100 }
+
+security:
+  - bearerAuth: []
+
+paths:
+  # --- AUTHENTICATION ---
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a new user
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      responses:
+        '201': { description: "User created, returns token" }
+        '409': { description: "Conflict - Username already exists" }
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: User Login
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      responses:
+        '200': { description: "Login successful, returns token" }
+        '401': { description: "Invalid credentials" }
+        '415': { description: "Unsupported Media Type - Expected JSON" }
+
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get Current User profile
+      responses:
+        '200': { description: "Returns profile of authenticated user" }
+        '401': { description: "Unauthorized - No token provided" }
+
+  # --- CURRENCIES ---
+  /currencies:
+    get:
+      tags: [Currencies]
+      summary: Get all supported currencies
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+      responses:
+        '200': { description: "List of currencies retrieved" }
+        '401': { description: "Unauthorized" }
+    post:
+      tags: [Currencies]
+      summary: Add a new currency (Admin only)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Currency'
+      responses:
+        '201': { description: "Currency added" }
+        '403': { description: "Forbidden - Admin role required" }
+        '400': { description: "Bad Request - Missing fields" }
+
+  /currencies/{id}:
+    get:
+      tags: [Currencies]
+      summary: Get currency by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: "Currency details" }
+        '404': { description: "Currency not found" }
+    put:
+      tags: [Currencies]
+      summary: Update a currency record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Currency'
+      responses:
+        '200': { description: "Update successful" }
+    delete:
+      tags: [Currencies]
+      summary: Delete a currency (Admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: "Currency deleted" }
+        '400': { description: "Bad Request - Missing Header" }
+
+  # --- EXCHANGE RATES ---
+  /rates:
+    get:
+      tags: [Exchange Rates]
+      summary: Get all rates
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        '200': { description: "List of rates" }
+    post:
+      tags: [Exchange Rates]
+      summary: Add exchange rate (Admin only)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExchangeRate'
+      responses:
+        '201': { description: "Rate added" }
+        '403': { description: "Forbidden - Admin required" }
+
+  /rates/{base}/{target}:
+    get:
+      tags: [Exchange Rates]
+      summary: Get rate by currency pair
+      parameters:
+        - name: base
+          in: path
+          required: true
+          schema: { type: string }
+        - name: target
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: "Rate details" }
+        '404': { description: "Pair not found" }
+
+  # --- CONVERSION ---
+  /convert:
+    post:
+      tags: [Conversion]
+      summary: Perform currency conversion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Conversion'
+      responses:
+        '201': { description: "Conversion successful" }
+        '400': { description: "Bad Request - Missing fields" }
+        '404': { description: "Unknown currency pair" }
+
+  /conversions:
+    get:
+      tags: [Conversion History]
+      summary: Get user conversion history
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        '200': { description: "List of past conversions" }
+
+  # --- SECURITY LOGS ---
+  /security-logs:
+    get:
+      tags: [Security Logs]
+      summary: Get security/audit logs (Admin only)
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        '200': { description: "Audit trail data" }
+        '403': { description: "Forbidden - Admin role required" }
+
+  # --- HEALTH ---
+  /healthz:
+    get:
+      tags: [Health Check]
+      summary: Check if API is reachable
+      security: []
+      responses:
+        '200': { description: "Server is healthy" }
