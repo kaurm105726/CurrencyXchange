@@ -64,7 +64,7 @@ mysql -u root -p
 
 Enter your root password, then run these commands:
 ```sql
-CREATE DATABASE currency_exchange;
+CREATE DATABASE currency_base;
 exit;
 ```
 
@@ -121,7 +121,7 @@ set MYSQL_HOST=127.0.0.1
 set MYSQL_PORT=3306
 set MYSQL_USER=root
 set MYSQL_PASSWORD=password123
-set MYSQL_DATABASE=currency_exchange
+set MYSQL_DATABASE=currency_base
 ```
 
 **On Windows PowerShell:**
@@ -130,7 +130,7 @@ $env:MYSQL_HOST="127.0.0.1"
 $env:MYSQL_PORT="3306"
 $env:MYSQL_USER="root"
 $env:MYSQL_PASSWORD="password123"
-$env:MYSQL_DATABASE="currency_exchange"
+$env:MYSQL_DATABASE="currency_base"
 ```
 
 > Note: These variables only last for the current terminal session. You'll need to set them again if you close the terminal.
