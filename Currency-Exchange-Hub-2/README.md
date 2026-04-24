@@ -13,10 +13,10 @@ Complete step-by-step guide to set up and run CurrencyXchange on a fresh Windows
 3. Run the installer — accept all defaults, make sure "Add to PATH" is checked
 4. Restart your terminal after installation
 5. Verify it works:
-   ```
+
    node --version
    npm --version
-   ```
+
    You should see version numbers for both.
 
 ---
@@ -25,14 +25,14 @@ Complete step-by-step guide to set up and run CurrencyXchange on a fresh Windows
 
 Open a terminal (Command Prompt or PowerShell) and run:
 
-```
+
 npm install -g pnpm
-```
+
 
 Verify:
-```
+
 pnpm --version
-```
+
 
 ---
 
@@ -48,9 +48,9 @@ pnpm --version
 5. Finish the installation
 
 Verify MySQL is running — open a terminal and run:
-```
+
 mysql -u root -p
-```
+
 Enter your root password. If you see the `mysql>` prompt, it's working. Type `exit` to leave.
 
 ---
@@ -58,15 +58,15 @@ Enter your root password. If you see the `mysql>` prompt, it's working. Type `ex
 ## Step 4: Create the Database
 
 Open a terminal and run:
-```
+
 mysql -u root -p
-```
+
 
 Enter your root password, then run these commands:
 ```sql
 CREATE DATABASE currency_base;
 exit;
-```
+
 
 ---
 
@@ -77,10 +77,10 @@ If you're cloning from GitHub:
 2. Download and install — accept all defaults
 
 Then clone:
-```
+
 git clone https://github.com/your-username/your-repo.git currencyxchange
 cd currencyxchange
-```
+
 
 If you downloaded as a ZIP, just extract it and open a terminal in that folder.
 
@@ -89,9 +89,9 @@ If you downloaded as a ZIP, just extract it and open a terminal in that folder.
 ## Step 6: Install Project Dependencies
 
 In the project root folder, run:
-```
+
 pnpm install
-```
+
 
 This installs all packages for both the backend and frontend. It may take 1-2 minutes.
 
@@ -100,9 +100,9 @@ This installs all packages for both the backend and frontend. It may take 1-2 mi
 ## Step 7: Install tsx globally
 
 tsx is needed to run TypeScript scripts (database setup and seeding):
-```
+
 npm install -g tsx
-```
+
 
 ---
 
@@ -125,13 +125,13 @@ set MYSQL_DATABASE=currency_base
 ```
 
 **On Windows PowerShell:**
-```
+
 $env:MYSQL_HOST="127.0.0.1"
 $env:MYSQL_PORT="3306"
 $env:MYSQL_USER="root"
 $env:MYSQL_PASSWORD="password123"
 $env:MYSQL_DATABASE="currency_base"
-```
+
 
 > Note: These variables only last for the current terminal session. You'll need to set them again if you close the terminal.
 
